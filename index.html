@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#174a3a">
+<meta name="description" content="Жұмыс міндеттерін жоспарлау және бақылау">
+<link rel="manifest" href="./manifest.webmanifest">
+<title>Кәсіби көмекші</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:20px;background:#f3f7f5;color:#1d3029;font-family:Arial,sans-serif}
+main{max-width:760px;margin:auto}.head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{color:#174a3a;margin:8px 0}.panel{background:white;border-radius:15px;padding:18px;margin:16px 0;box-shadow:0 3px 14px #173d2d12}
+.row{display:flex;gap:9px;flex-wrap:wrap}.row input{flex:1;min-width:180px}
+input,select,button{font:inherit;padding:11px;border-radius:9px;border:1px solid #cbd8d1}
+button{background:#176044;color:white;border:0;cursor:pointer}button.secondary{background:#e6efea;color:#174a3a}
+button:focus,input:focus,select:focus{outline:3px solid #a6d6bd}
+ul{list-style:none;padding:0;margin:0}.task{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #e6ece8}
+.task:last-child{border-bottom:0}.task .name{flex:1;overflow-wrap:anywhere}.done{text-decoration:line-through;color:#75847c}
+.delete{background:#f8e9e7;color:#9c3028;padding:8px 11px}.muted{color:#687a70;font-size:13px}.empty{color:#687a70;padding:14px 0}
+.stats{display:flex;gap:18px;flex-wrap:wrap}.stats strong{color:#174a3a;font-size:21px}
+</style>
+</head>
+<body>
+<main>
+<div class="head">
+ <div><h1 id="title">Кәсіби көмекші</h1><div class="muted" id="subtitle">Жұмыс міндеттерін жоспарлау және бақылау</div></div>
+ <select id="language" aria-label="Тіл"><option value="kk">Қазақша</option><option value="ru">Русский</option></select>
+</div>
+<section class="panel">
+ <h2 id="addTitle">Жаңа міндет қосу</h2>
+ <div class="row"><input id="taskInput" maxlength="120" placeholder="Міндет атауын енгізіңіз" aria-label="Міндет атауы"><button id="addBtn">Қосу</button></div>
+ <p class="muted" id="hint">Міндеттер осы браузерде автоматты түрде сақталады.</p>
+</section>
+<section class="panel">
+ <div class="head"><h2 id="listTitle">Міндеттер тізімі</h2><button class="secondary" id="clearDone">Орындалғандарды тазалау</button></div>
+ <div class="stats"><span><span id="totalLabel">Барлығы:</span> <strong id="total">0</strong></span><span><span id="doneLabel">Орындалды:</span> <strong id="doneCount">0</strong></span></div>
+ <ul id="taskList"></ul><div class="empty" id="empty">Әзірге міндет жоқ.</div>
+</section>
+<p class="muted" id="footer">Интернетсіз де ашылады. Деректер тек осы браузерде сақталады.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const text={
+kk:{subtitle:'Жұмыс міндеттерін жоспарлау және бақылау',addTitle:'Жаңа міндет қосу',placeholder:'Міндет атауын енгізіңіз',add:'Қосу',hint:'Міндеттер осы браузерде автоматты түрде сақталады.',listTitle:'Міндеттер тізімі',clearDone:'Орындалғандарды тазалау',total:'Барлығы:',done:'Орындалды:',empty:'Әзірге міндет жоқ.',footer:'Интернетсіз де ашылады. Деректер тек осы браузерде сақталады.',mark:'Орындалды',undo:'Қайтару',del:'Жою',required:'Алдымен міндет атауын енгізіңіз.',saved:'Сақталды'},
+ru:{subtitle:'Планирование и контроль рабочих задач',addTitle:'Добавить новую задачу',placeholder:'Введите название задачи',add:'Добавить',hint:'Задачи автоматически сохраняются в этом браузере.',listTitle:'Список задач',clearDone:'Удалить выполненные',total:'Всего:',done:'Выполнено:',empty:'Пока задач нет.',footer:'Работает без интернета. Данные хранятся только в этом браузере.',mark:'Выполнено',undo:'Вернуть',del:'Удалить',required:'Сначала введите название задачи.',saved:'Сохранено'}
+};
+let lang='kk',tasks=[];
+function tr(k){return text[lang][k]}
+function load(){try{const x=JSON.parse(localStorage.getItem('kasibi-komekshi-tasks')||'[]');tasks=Array.isArray(x)?x.filter(t=>t&&typeof t.id==='number'&&typeof t.name==='string'&&typeof t.done==='boolean'):[]}catch(e){tasks=[]}}
+function save(){localStorage.setItem('kasibi-komekshi-tasks',JSON.stringify(tasks))}
+function render(){
+ $('taskList').replaceChildren();
+ $('empty').hidden=tasks.length>0;
+ tasks.forEach(task=>{
+  const li=document.createElement('li');li.className='task';
+  const check=document.createElement('input');check.type='checkbox';check.checked=task.done;check.setAttribute('aria-label',tr(task.done?'undo':'mark'));
+  check.addEventListener('change',()=>{task.done=check.checked;save();render()});
+  const name=document.createElement('span');name.className='name'+(task.done?' done':'');name.textContent=task.name;
+  const del=document.createElement('button');del.className='delete';del.textContent=tr('del');del.addEventListener('click',()=>{tasks=tasks.filter(t=>t.id!==task.id);save();render()});
+  li.append(check,name,del);$('taskList').append(li);
+ });
+ $('total').textContent=tasks.length;$('doneCount').textContent=tasks.filter(t=>t.done).length;
+}
+function applyLanguage(){
+ document.documentElement.lang=lang;
+ ['subtitle','addTitle','hint','listTitle','clearDone','empty','footer'].forEach(id=>$(id).textContent=tr(id));
+ $('taskInput').placeholder=tr('placeholder');$('addBtn').textContent=tr('add');
+ $('totalLabel').textContent=tr('total');$('doneLabel').textContent=tr('done');render();
+}
+function addTask(){
+ const name=$('taskInput').value.trim();
+ if(!name){alert(tr('required'));return}
+ tasks.unshift({id:Date.now()+Math.floor(Math.random()*1000),name,done:false});
+ save();$('taskInput').value='';render();
+}
+$('addBtn').addEventListener('click',addTask);
+$('taskInput').addEventListener('keydown',e=>{if(e.key==='Enter')addTask()});
+$('clearDone').addEventListener('click',()=>{tasks=tasks.filter(t=>!t.done);save();render()});
+$('language').addEventListener('change',e=>{lang=e.target.value;applyLanguage()});
+load();applyLanguage();
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(err=>console.error('Service worker:',err)))}
+</script>
+</body>
+</html>
